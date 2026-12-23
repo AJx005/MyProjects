@@ -4,6 +4,13 @@ Selected data analytics, Python and AI-oriented projects from my **Digital Busin
 
 ## Featured Projects
 
+### Online Sales: Excel, SQL and Python
+One year of real orders from an online retailer, analysed in three tools.
+
+➡️ [Excel dashboard](./Excel-Sales-Dashboard/) with pivot tables, charts and filter buttons  
+➡️ [SQL analysis](./SQL-Sales-Analysis/) with a MySQL database and six business questions  
+➡️ [Python report](./Python-Sales-Report/) with pandas and matplotlib
+
 ### RetailX Customer Segmentation & Predictive Analytics
 A business analytics project using **K-Means clustering** to identify customer segments and a **Decision Tree classifier** to predict segment membership, followed by business-focused profiling and targeted marketing recommendations.
 
