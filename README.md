@@ -27,3 +27,26 @@ A responsive scheduling web app that converts user-entered tasks into a structur
 - Tools: HTML, CSS, JavaScript
 
 ➡️ [View the AI Calendar Optimizer](./AI-Calendar-Optimizer/)
+
+### Bike Sharing Demand Analysis
+A Python and SQL case study of **3.29 million bike rentals**, covering growth, customer mix, day type and weather.
+
+➡️ [View the Bike Sharing project](./Bike-Sharing-Analysis/)
+
+### PhishGuard: Email Phishing Detector
+A Python tool that uses a language model to score emails for phishing and explain the evidence, with a web interface prototype.
+
+➡️ [View PhishGuard](./PhishGuard-Email-Detector/)
+
+### SkillBridge: Freelance Marketplace Prototype
+A clickable front-end prototype from an Agile product planning project, with client and freelancer views.
+
+➡️ [View SkillBridge](./SkillBridge-Prototype/)
+
+## Smaller Projects
+
+| Project | What it does | Tools |
+| --- | --- | --- |
+| [Fire Detection](./Fire-Detection/) | Flags fire-like colours on a webcam and sounds an alarm | Python, OpenCV |
+| [OCR Text Extractor](./OCR-Text-Extractor/) | Reads printed text from a webcam and exports it to PDF | Python, Tesseract |
+| [Student Grade Calculator](./Student-Grade-Calculator/) | Calculates weighted grades from validated input | Python |

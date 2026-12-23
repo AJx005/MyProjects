@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhishGuard — Email Phishing Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f12;
+    --surface: #13161b;
+    --surface2: #1a1e25;
+    --surface3: #21262f;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text-muted: #6b7280;
+    --text-dim: #9ca3af;
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.1);
+    --red-border: rgba(239,68,68,0.25);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.1);
+    --amber-border: rgba(245,158,11,0.25);
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.1);
+    --green-border: rgba(34,197,94,0.25);
+    --blue: #3b82f6;
+    --blue-bg: rgba(59,130,246,0.1);
+    --accent: #6366f1;
+    --accent-glow: rgba(99,102,241,0.15);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(13,15,18,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-icon svg { width: 16px; height: 16px; fill: none; stroke: white; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-actions { display: flex; gap: 8px; }
+  .btn-ghost {
+    padding: 6px 12px;
+    font-size: 13px;
+    font-family: var(--sans);
+    font-weight: 500;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); border-color: var(--border-strong); }
+  .btn-ghost svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    padding: 5rem 2rem 3.5rem;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-glow);
+    border: 1px solid rgba(99,102,241,0.3);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 1.25rem;
+  }
+  .hero-badge span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  h1 {
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+    color: #fff;
+    margin-bottom: 1rem;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero p {
+    font-size: 16px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* ── Main layout ── */
+  .container { max-width: 760px; margin: 0 auto; padding: 0 1.5rem 5rem; }
+
+  /* ── Samples ── */
+  .samples-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 1.25rem;
+  }
+  .samples-label { font-size: 12px; color: var(--text-muted); margin-right: 2px; }
+  .sample-chip {
+    font-size: 12px;
+    font-family: var(--sans);
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface2);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sample-chip:hover { background: var(--surface3); color: var(--text); }
+
+  /* ── Input card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .card-header {
+    padding: 1rem 1.25rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-header-icon { color: var(--text-muted); display: flex; }
+  .card-header-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card-header-title { font-size: 13px; font-weight: 500; color: var(--text-dim); }
+  .fields-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .field {
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .field:first-child { border-right: 1px solid var(--border); }
+  .field label { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
+  .field input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-family: var(--sans);
+    color: var(--text);
+    caret-color: var(--accent);
+  }
+  .field input::placeholder { color: var(--text-muted); }
+  .body-area { padding: 0; }
+  .body-area label { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); padding: 0.875rem 1.25rem 0; }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 180px;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: vertical;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--text);
+    padding: 0.5rem 1.25rem 1rem;
+    line-height: 1.65;
+    caret-color: var(--accent);
+  }
+  textarea::placeholder { color: var(--text-muted); }
+
+  /* ── Analyze button ── */
+  .analyze-btn {
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: var(--sans);
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+  .analyze-btn:hover { opacity: 0.88; }
+  .analyze-btn:active { transform: scale(0.99); }
+  .analyze-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .analyze-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Result ── */
+  .result-card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    animation: fadeUp 0.3s ease;
+  }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+  .verdict-banner {
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .verdict-banner.safe { background: var(--green-bg); border-bottom: 1px solid var(--green-border); }
+  .verdict-banner.suspicious { background: var(--amber-bg); border-bottom: 1px solid var(--amber-border); }
+  .verdict-banner.phishing { background: var(--red-bg); border-bottom: 1px solid var(--red-border); }
+
+  .verdict-circle {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .verdict-circle svg { width: 22px; height: 22px; fill: none; stroke: white; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .verdict-circle.safe { background: var(--green); }
+  .verdict-circle.suspicious { background: var(--amber); }
+  .verdict-circle.phishing { background: var(--red); }
+
+  .verdict-text { flex: 1; }
+  .verdict-label { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .verdict-label.safe { color: var(--green); }
+  .verdict-label.suspicious { color: var(--amber); }
+  .verdict-label.phishing { color: var(--red); }
+  .verdict-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+  .score-section { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .score-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 7px; color: var(--text-dim); }
+  .score-num { font-weight: 600; color: var(--text); font-family: var(--mono); }
+  .track { height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+  .fill.safe { background: var(--green); }
+  .fill.suspicious { background: var(--amber); }
+  .fill.phishing { background: var(--red); }
+
+  .summary-section { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); }
+  .summary-section p { font-size: 14px; color: var(--text-dim); line-height: 1.7; }
+
+  .flags-section { padding: 0.75rem 1.5rem 1.25rem; }
+  .flags-title { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+  .flag {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .flag:last-child { border-bottom: none; }
+  .flag-sev {
+    flex-shrink: 0;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+  }
+  .flag-sev svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .flag-sev.high { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .flag-sev.medium { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .flag-sev.low { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(59,130,246,0.3); }
+  .flag-body { flex: 1; }
+  .flag-name { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .flag-desc { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
+  .flag-ev {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    word-break: break-all;
+  }
+  .flag-ev.high { background: var(--red-bg); color: #fca5a5; border: 1px solid var(--red-border); }
+  .flag-ev.medium { background: var(--amber-bg); color: #fcd34d; border: 1px solid var(--amber-border); }
+  .flag-ev.low { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
+
+  .no-flags { text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 14px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    max-width: 740px;
+    width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: fadeUp 0.2s ease;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .modal-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .modal-title svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .modal-close {
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+    border-radius: 6px;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.1s;
+    font-family: var(--sans);
+  }
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+  .modal-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .modal-body { overflow-y: auto; padding: 1.25rem; flex: 1; }
+  .modal-tabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+  .tab {
+    font-size: 12px;
+    font-weight: 500;
+    font-family: var(--sans);
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab.active { background: var(--surface3); color: var(--text); border-color: var(--border-strong); }
+  .tab:hover:not(.active) { color: var(--text-dim); }
+  pre {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #c9d1d9;
+    tab-size: 4;
+  }
+  .copy-btn {
+    float: right;
+    margin-top: -0.25rem;
+    margin-left: 8px;
+    font-size: 11px;
+    font-family: var(--sans);
+    padding: 3px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface3);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { color: var(--text); }
+
+  /* ── Syntax highlight ── */
+  .kw { color: #ff7b72; }
+  .st { color: #a5d6ff; }
+  .cm { color: #6e7681; font-style: italic; }
+  .fn { color: #d2a8ff; }
+  .nm { color: #79c0ff; }
+  .op { color: #ff7b72; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 540px) {
+    .fields-grid { grid-template-columns: 1fr; }
+    .field:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+    .hero { padding: 3rem 1.25rem 2rem; }
+    nav { padding: 0 1rem; }
+    .container { padding: 0 1rem 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    PhishGuard
+  </div>
+  <div class="nav-actions">
+    <button class="btn-ghost" onclick="showPythonModal()">
+      <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      Python code
+    </button>
+    <button class="btn-ghost" onclick="shareApp()">
+      <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Share
+    </button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-badge"><span></span>AI-powered</div>
+  <h1>Detect <em>phishing</em> before it catches you</h1>
+  <p>Paste any email or message. Our detector scans for suspicious links, fake domains, urgency tactics, and credential harvesting patterns.</p>
+</div>
+
+<!-- Main -->
+<div class="container">
+
+  <!-- Samples -->
+  <div class="samples-row">
+    <span class="samples-label">Try a sample:</span>
+    <button class="sample-chip" onclick="loadSample('phishing')">Phishing email</button>
+    <button class="sample-chip" onclick="loadSample('legitimate')">Legitimate email</button>
+    <button class="sample-chip" onclick="loadSample('suspicious')">Scam message</button>
+  </div>
+
+  <!-- Input card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-header-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg>
+      </span>
+      <span class="card-header-title">Email / message details</span>
+    </div>
+    <div class="fields-grid">
+      <div class="field">
+        <label>From</label>
+        <input type="text" id="sender" placeholder="sender@example.com" />
+      </div>
+      <div class="field">
+        <label>Subject</label>
+        <input type="text" id="subject" placeholder="Email subject line" />
+      </div>
+    </div>
+    <div class="body-area">
+      <label>Message body</label>
+      <textarea id="body" placeholder="Paste the full email or message content here…"></textarea>
+    </div>
+  </div>
+
+  <!-- Analyze -->
+  <button class="analyze-btn" id="analyze-btn" onclick="analyze()">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    Analyze message
+  </button>
+
+  <!-- Result -->
+  <div id="result"></div>
+</div>
+
+<!-- Footer -->
+<footer>
+  Built with the <a href="https://www.anthropic.com" target="_blank">Anthropic API</a> · PhishGuard uses AI to detect phishing — always verify with your IT team for high-stakes decisions.
+</footer>
+
+<!-- Python Code Modal -->
+<div class="modal-overlay" id="code-modal" onclick="closeModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">
+        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Python implementation
+      </div>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tabs">
+        <button class="tab active" onclick="switchTab(this,'tab-full')">Full script</button>
+        <button class="tab" onclick="switchTab(this,'tab-core')">Core logic</button>
+        <button class="tab" onclick="switchTab(this,'tab-setup')">Setup</button>
+      </div>
+
+      <!-- Full script -->
+      <div id="tab-full">
+        <button class="copy-btn" onclick="copyCode('code-full')">Copy</button>
+        <pre id="code-full"><span class="cm">#!/usr/bin/env python3</span>
+<span class="cm">"""
+PhishGuard — AI-powered phishing email detector
+Uses the Anthropic API to analyze emails for phishing indicators.
+"""</span>
+
+<span class="kw">import</span> <span class="nm">os</span>
+<span class="kw">import</span> <span class="nm">json</span>
+<span class="kw">import</span> <span class="nm">anthropic</span>
+
+<span class="cm"># ── Setup ─────────────────────────────────────────────</span>
+client <span class="op">=</span> anthropic<span class="op">.</span><span class="fn">Anthropic</span>(
+    api_key<span class="op">=</span>os<span class="op">.</span><span class="fn">environ</span><span class="op">.</span><span class="fn">get</span>(<span class="st">"ANTHROPIC_API_KEY"</span>)
+)
+
+SYSTEM_PROMPT <span class="op">=</span> <span class="st">"""You are a cybersecurity expert specialising in phishing detection.
+Analyse the provided email for phishing indicators.
+
+Respond ONLY with a JSON object — no markdown, no backticks:
+{
+  "verdict": "safe" | "suspicious" | "phishing",
+  "risk_score": &lt;integer 0–100&gt;,
+  "summary": "&lt;2–3 sentence plain-English finding&gt;",
+  "flags": [
+    {
+      "name": "&lt;short flag name&gt;",
+      "severity": "high" | "medium" | "low",
+      "description": "&lt;why this is concerning&gt;",
+      "evidence": "&lt;exact text/element that triggered the flag&gt;"
+    }
+  ]
+}
+
+Severity guide:
+- high   : spoofed domain, credential requests, deceptive URLs, typosquatting
+- medium : urgency language, generic greeting, mismatched branding
+- low    : minor anomalies, unusual formatting, circumstantial red flags"""</span>
+
+
+<span class="cm"># ── Core analyser ─────────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">analyse_email</span>(
+    body: <span class="nm">str</span>,
+    sender: <span class="nm">str</span> <span class="op">=</span> <span class="st">""</span>,
+    subject: <span class="nm">str</span> <span class="op">=</span> <span class="st">""</span>
+) <span class="op">-></span> <span class="nm">dict</span>:
+    <span class="st">"""
+    Analyse an email for phishing indicators.
+
+    Args:
+        body    : The full message body (required).
+        sender  : The From address (optional, improves accuracy).
+        subject : The Subject line (optional, improves accuracy).
+
+    Returns:
+        dict with keys: verdict, risk_score, summary, flags
+    """</span>
+    user_content <span class="op">=</span> <span class="st">f"""From: {sender or 'Not provided'}
+Subject: {subject or 'Not provided'}
+
+Body:
+{body}"""</span>
+
+    message <span class="op">=</span> client<span class="op">.</span>messages<span class="op">.</span><span class="fn">create</span>(
+        model<span class="op">=</span><span class="st">"claude-sonnet-4-6"</span>,
+        max_tokens<span class="op">=</span><span class="nm">1024</span>,
+        system<span class="op">=</span>SYSTEM_PROMPT,
+        messages<span class="op">=</span>[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: user_content}]
+    )
+
+    raw <span class="op">=</span> message<span class="op">.</span>content[<span class="nm">0</span>]<span class="op">.</span>text<span class="op">.</span><span class="fn">strip</span>()
+    <span class="kw">return</span> json<span class="op">.</span><span class="fn">loads</span>(raw)
+
+
+<span class="cm"># ── Pretty printer ────────────────────────────────────</span>
+SEV_ICONS <span class="op">=</span> {<span class="st">"high"</span>: <span class="st">"🔴"</span>, <span class="st">"medium"</span>: <span class="st">"🟡"</span>, <span class="st">"low"</span>: <span class="st">"🔵"</span>}
+VERDICT_ICONS <span class="op">=</span> {<span class="st">"safe"</span>: <span class="st">"✅"</span>, <span class="st">"suspicious"</span>: <span class="st">"⚠️ "</span>, <span class="st">"phishing"</span>: <span class="st">"🚨"</span>}
+
+<span class="kw">def</span> <span class="fn">print_report</span>(result: <span class="nm">dict</span>) <span class="op">-></span> <span class="nm">None</span>:
+    v <span class="op">=</span> result[<span class="st">"verdict"</span>]
+    icon <span class="op">=</span> VERDICT_ICONS<span class="op">.</span><span class="fn">get</span>(v, <span class="st">"❓"</span>)
+
+    <span class="fn">print</span>(<span class="st">f"\n{'═'*54}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  {icon}  VERDICT: {v.upper()}  —  Risk score: {result['risk_score']}/100"</span>)
+    <span class="fn">print</span>(<span class="st">f"{'═'*54}"</span>)
+    <span class="fn">print</span>(<span class="st">f"\n  {result['summary']}\n"</span>)
+
+    flags <span class="op">=</span> result<span class="op">.</span><span class="fn">get</span>(<span class="st">"flags"</span>, [])
+    <span class="kw">if not</span> flags:
+        <span class="fn">print</span>(<span class="st">"  No warning signs detected.\n"</span>)
+        <span class="kw">return</span>
+
+    <span class="fn">print</span>(<span class="st">f"  Indicators found: {len(flags)}\n"</span>)
+    <span class="kw">for</span> f <span class="kw">in</span> flags:
+        sev_icon <span class="op">=</span> SEV_ICONS<span class="op">.</span><span class="fn">get</span>(f[<span class="st">"severity"</span>], <span class="st">"⚪"</span>)
+        <span class="fn">print</span>(<span class="st">f"  {sev_icon} [{f['severity'].upper()}] {f['name']}"</span>)
+        <span class="fn">print</span>(<span class="st">f"     {f['description']}"</span>)
+        <span class="kw">if</span> f<span class="op">.</span><span class="fn">get</span>(<span class="st">"evidence"</span>):
+            <span class="fn">print</span>(<span class="st">f"     Evidence: \"{f['evidence']}\""</span>)
+        <span class="fn">print</span>()
+
+
+<span class="cm"># ── CLI entry point ───────────────────────────────────</span>
+<span class="kw">if</span> __name__ <span class="op">==</span> <span class="st">"__main__"</span>:
+    <span class="fn">print</span>(<span class="st">"PhishGuard — paste your email then press Ctrl+D (Mac/Linux) or Ctrl+Z (Windows)"</span>)
+    <span class="fn">print</span>(<span class="st">"Optional — From address (press Enter to skip):"</span>)
+    sender <span class="op">=</span> <span class="fn">input</span>(<span class="st">"> "</span>)<span class="op">.</span><span class="fn">strip</span>()
+
+    <span class="fn">print</span>(<span class="st">"Optional — Subject (press Enter to skip):"</span>)
+    subject <span class="op">=</span> <span class="fn">input</span>(<span class="st">"> "</span>)<span class="op">.</span><span class="fn">strip</span>()
+
+    <span class="fn">print</span>(<span class="st">"Paste message body:"</span>)
+    lines <span class="op">=</span> []
+    <span class="kw">try</span>:
+        <span class="kw">while True</span>:
+            lines<span class="op">.</span><span class="fn">append</span>(<span class="fn">input</span>())
+    <span class="kw">except</span> EOFError:
+        <span class="kw">pass</span>
+
+    body <span class="op">=</span> <span class="st">"\n"</span><span class="op">.</span><span class="fn">join</span>(lines)
+    <span class="kw">if not</span> body<span class="op">.</span><span class="fn">strip</span>():
+        <span class="fn">print</span>(<span class="st">"No message body provided. Exiting."</span>)
+    <span class="kw">else</span>:
+        <span class="fn">print</span>(<span class="st">"\nAnalysing…"</span>)
+        result <span class="op">=</span> <span class="fn">analyse_email</span>(body, sender, subject)
+        <span class="fn">print_report</span>(result)</pre>
+      </div>
+
+      <!-- Core logic -->
+      <div id="tab-core" style="display:none">
+        <button class="copy-btn" onclick="copyCode('code-core')">Copy</button>
+        <pre id="code-core"><span class="cm"># Core function — drop this into your own project</span>
+<span class="kw">import</span> <span class="nm">json</span>
+<span class="kw">import</span> <span class="nm">anthropic</span>
+
+client <span class="op">=</span> anthropic<span class="op">.</span><span class="fn">Anthropic</span>()  <span class="cm"># reads ANTHROPIC_API_KEY from env</span>
+
+<span class="kw">def</span> <span class="fn">analyse_email</span>(body: <span class="nm">str</span>, sender<span class="op">=</span><span class="st">""</span>, subject<span class="op">=</span><span class="st">""</span>) <span class="op">-></span> <span class="nm">dict</span>:
+    prompt <span class="op">=</span> <span class="st">f"""Analyse this email for phishing. Respond with JSON only:
+{{
+  "verdict": "safe"|"suspicious"|"phishing",
+  "risk_score": 0-100,
+  "summary": "...",
+  "flags": [{{"name":"...","severity":"high|medium|low",
+              "description":"...","evidence":"..."}}]
+}}
+
+From: {sender or 'Unknown'}
+Subject: {subject or 'Unknown'}
+Body: {body}"""</span>
+
+    msg <span class="op">=</span> client<span class="op">.</span>messages<span class="op">.</span><span class="fn">create</span>(
+        model<span class="op">=</span><span class="st">"claude-sonnet-4-6"</span>,
+        max_tokens<span class="op">=</span><span class="nm">1024</span>,
+        messages<span class="op">=</span>[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: prompt}]
+    )
+    <span class="kw">return</span> json<span class="op">.</span><span class="fn">loads</span>(msg<span class="op">.</span>content[<span class="nm">0</span>]<span class="op">.</span>text)
+
+<span class="cm"># Example usage</span>
+result <span class="op">=</span> <span class="fn">analyse_email</span>(
+    body<span class="op">=</span><span class="st">"Your account has been suspended. Click here to verify."</span>,
+    sender<span class="op">=</span><span class="st">"support@paypa1.net"</span>,
+    subject<span class="op">=</span><span class="st">"URGENT: Account suspended"</span>
+)
+
+<span class="fn">print</span>(result[<span class="st">"verdict"</span>])      <span class="cm"># "phishing"</span>
+<span class="fn">print</span>(result[<span class="st">"risk_score"</span>])   <span class="cm"># 94</span>
+<span class="fn">print</span>(result[<span class="st">"summary"</span>])      <span class="cm"># "This is a phishing..."</span>
+<span class="kw">for</span> f <span class="kw">in</span> result[<span class="st">"flags"</span>]:
+    <span class="fn">print</span>(<span class="st">f"[{f['severity']}] {f['name']}: {f['evidence']}"</span>)</pre>
+      </div>
+
+      <!-- Setup -->
+      <div id="tab-setup" style="display:none">
+        <button class="copy-btn" onclick="copyCode('code-setup')">Copy</button>
+        <pre id="code-setup"><span class="cm"># 1. Install dependencies</span>
+pip install anthropic
+
+<span class="cm"># 2. Set your API key (get one at console.anthropic.com)</span>
+<span class="kw">export</span> ANTHROPIC_API_KEY=<span class="st">"sk-ant-..."</span>
+
+<span class="cm"># 3. Run the script</span>
+python phishguard.py
+
+<span class="cm"># ── Batch analyse a folder of .eml files ─────────────</span>
+<span class="kw">import</span> <span class="nm">pathlib</span>
+
+eml_dir <span class="op">=</span> pathlib<span class="op">.</span>Path(<span class="st">"emails/"</span>)
+results <span class="op">=</span> []
+
+<span class="kw">for</span> eml <span class="kw">in</span> eml_dir<span class="op">.</span><span class="fn">glob</span>(<span class="st">"*.txt"</span>):
+    body <span class="op">=</span> eml<span class="op">.</span><span class="fn">read_text</span>(encoding<span class="op">=</span><span class="st">"utf-8"</span>)
+    result <span class="op">=</span> <span class="fn">analyse_email</span>(body)
+    results<span class="op">.</span><span class="fn">append</span>({<span class="st">"file"</span>: eml<span class="op">.</span>name, <span class="op">**</span>result})
+    <span class="fn">print</span>(<span class="st">f"{eml.name}: {result['verdict']} ({result['risk_score']}/100)"</span>)
+
+<span class="cm"># ── Flask API endpoint (optional) ─────────────────────</span>
+<span class="kw">from</span> <span class="nm">flask</span> <span class="kw">import</span> Flask, request, jsonify
+
+app <span class="op">=</span> <span class="fn">Flask</span>(__name__)
+
+<span class="op">@</span>app<span class="op">.</span><span class="fn">route</span>(<span class="st">"/analyse"</span>, methods<span class="op">=</span>[<span class="st">"POST"</span>])
+<span class="kw">def</span> <span class="fn">analyse_endpoint</span>():
+    data <span class="op">=</span> request<span class="op">.</span><span class="fn">get_json</span>()
+    result <span class="op">=</span> <span class="fn">analyse_email</span>(
+        body<span class="op">=</span>data[<span class="st">"body"</span>],
+        sender<span class="op">=</span>data<span class="op">.</span><span class="fn">get</span>(<span class="st">"sender"</span>, <span class="st">""</span>),
+        subject<span class="op">=</span>data<span class="op">.</span><span class="fn">get</span>(<span class="st">"subject"</span>, <span class="st">""</span>)
+    )
+    <span class="kw">return</span> <span class="fn">jsonify</span>(result)
+
+<span class="kw">if</span> __name__ <span class="op">==</span> <span class="st">"__main__"</span>:
+    app<span class="op">.</span><span class="fn">run</span>(debug<span class="op">=</span>True)</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ANTHROPIC_KEY_PLACEHOLDER = "YOUR_KEY_HERE";
+
+// ── Samples ────────────────────────────────────────────
+const SAMPLES = {
+  phishing: {
+    sender: "security-alert@paypa1-support.net",
+    subject: "URGENT: Your account has been suspended!",
+    body: `Dear Valued Customer,
+
+We have detected suspicious activity on your PayPal account. Your account has been TEMPORARILY SUSPENDED due to multiple failed login attempts.
+
+You must verify your identity IMMEDIATELY to restore access within 24 hours or your account will be permanently closed.
+
+Click here to verify now: http://paypal-secure-login.xyz/verify?token=abc123
+
+You will need to provide:
+- Your full name and date of birth
+- Credit card number and CVV
+- Social Security Number for identity verification
+
+ACT NOW — failure to verify within 24 hours will result in permanent account closure and any pending funds will be forfeited.
+
+PayPal Security Team`
+  },
+  legitimate: {
+    sender: "orders@amazon.com",
+    subject: "Your Amazon order has shipped",
+    body: `Hello,
+
+Your order #112-3456789-0123456 has shipped and is on its way!
+
+Items in this shipment:
+- Wireless Bluetooth Headphones (1 qty)
+
+Estimated delivery: Monday, June 30
+
+You can track your package at amazon.com/orders or in the Amazon app.
+
+Thank you for shopping with us.
+
+Amazon Customer Service`
+  },
+  suspicious: {
+    sender: "winner@promo-notify.biz",
+    subject: "Congratulations! You've been selected",
+    body: `CONGRATULATIONS!!!
+
+You have been RANDOMLY SELECTED as our grand prize winner!
+
+You have won $5,000,000 in our international lottery promotion!
+
+To claim your prize you MUST respond within 48 hours. Send your:
+- Full name and home address
+- Bank account details for wire transfer
+- Copy of government ID
+
+Contact our claims agent: claim.prize@gmail.com
+
+This offer EXPIRES in 48 HOURS. Don't miss out!
+
+International Lottery Commission`
+  }
+};
+
+function loadSample(type) {
+  const s = SAMPLES[type];
+  document.getElementById('sender').value = s.sender;
+  document.getElementById('subject').value = s.subject;
+  document.getElementById('body').value = s.body;
+}
+
+// ── Analyze ────────────────────────────────────────────
+async function analyze() {
+  const sender = document.getElementById('sender').value.trim();
+  const subject = document.getElementById('subject').value.trim();
+  const body = document.getElementById('body').value.trim();
+
+  if (!body) {
+    showError('Please paste a message to analyze.');
+    return;
+  }
+
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Analyzing…';
+  document.getElementById('result').innerHTML = `
+    <div class="result-card" style="padding:2.5rem;text-align:center;">
+      <div class="spinner" style="margin:0 auto 12px;width:24px;height:24px;border-width:2.5px;border-color:rgba(99,102,241,0.3);border-top-color:var(--accent);"></div>
+      <p style="color:var(--text-muted);font-size:14px;">Scanning for phishing indicators…</p>
+    </div>`;
+
+  const prompt = `You are a cybersecurity expert specialising in phishing detection. Analyse this email for phishing indicators.
+
+From: ${sender || 'Not provided'}
+Subject: ${subject || 'Not provided'}
+Body:
+${body}
+
+Respond ONLY with a JSON object — no markdown, no backticks:
+{
+  "verdict": "safe" | "suspicious" | "phishing",
+  "risk_score": <integer 0-100>,
+  "summary": "<2-3 sentence plain-English finding>",
+  "flags": [
+    {
+      "name": "<short flag name>",
+      "severity": "high" | "medium" | "low",
+      "description": "<why this is concerning>",
+      "evidence": "<exact text/element that triggered the flag>"
+    }
+  ]
+}`;
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+    const data = await resp.json();
+    const text = data.content.map(c => c.text || "").join("");
+    const result = JSON.parse(text.replace(/```json|```/g, "").trim());
+    renderResult(result);
+  } catch(e) {
+    showError('Analysis failed. Check your connection and try again.');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg> Analyze message`;
+}
+
+function showError(msg) {
+  document.getElementById('result').innerHTML = `
+    <div class="result-card" style="padding:1.25rem 1.5rem;">
+      <p style="font-size:14px;color:var(--red);">${msg}</p>
+    </div>`;
+}
+
+// ── Render result ──────────────────────────────────────
+const VERDICT_LABELS = { safe:'Safe', suspicious:'Suspicious', phishing:'Phishing detected' };
+const VERDICT_SUBS = { safe:'No significant threats found', suspicious:'Some warning signs present', phishing:'High-confidence phishing attempt' };
+
+function verdictIcon(v) {
+  if (v === 'safe') return `<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
+  return `<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+}
+
+function sevIcon() {
+  return `<svg viewBox="0 0 24 24"><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+}
+
+function renderResult(r) {
+  const cls = r.verdict === 'phishing' ? 'phishing' : r.verdict;
+  const score = Math.min(100, Math.max(0, r.risk_score));
+  const flags = r.flags || [];
+
+  const flagsHtml = flags.length === 0
+    ? `<div class="no-flags">
+        <svg viewBox="0 0 24 24" style="width:28px;height:28px;fill:none;stroke:var(--green);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto 8px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        No warning signs detected
+       </div>`
+    : flags.map(f => {
+        const ev = f.evidence ? `<span class="flag-ev ${f.severity}">${escHtml(f.evidence)}</span>` : '';
+        return `<div class="flag">
+          <div class="flag-sev ${f.severity}">${sevIcon()}</div>
+          <div class="flag-body">
+            <div class="flag-name">${escHtml(f.name)}</div>
+            <div class="flag-desc">${escHtml(f.description)}</div>
+            ${ev}
+          </div>
+        </div>`;
+      }).join('');
+
+  document.getElementById('result').innerHTML = `
+    <div class="result-card">
+      <div class="verdict-banner ${cls}">
+        <div class="verdict-circle ${cls}">${verdictIcon(r.verdict)}</div>
+        <div class="verdict-text">
+          <div class="verdict-label ${cls}">${VERDICT_LABELS[r.verdict] || r.verdict}</div>
+          <div class="verdict-sub">${VERDICT_SUBS[r.verdict] || ''}</div>
+        </div>
+      </div>
+      <div class="score-section">
+        <div class="score-row"><span>Risk score</span><span class="score-num">${score}/100</span></div>
+        <div class="track"><div class="fill ${cls}" style="width:${score}%"></div></div>
+      </div>
+      <div class="summary-section"><p>${escHtml(r.summary)}</p></div>
+      <div class="flags-section">
+        <div class="flags-title">${flags.length} indicator${flags.length !== 1 ? 's' : ''} found</div>
+        ${flagsHtml}
+      </div>
+    </div>`;
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Share ──────────────────────────────────────────────
+function shareApp() {
+  const url = window.location.href;
+  if (navigator.share) {
+    navigator.share({ title: 'PhishGuard', url });
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('Link copied to clipboard');
+    });
+  } else {
+    showToast(url);
+  }
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  Object.assign(t.style, {
+    position:'fixed', bottom:'1.5rem', left:'50%', transform:'translateX(-50%)',
+    background:'#fff', color:'#0d0f12', padding:'10px 18px', borderRadius:'8px',
+    fontSize:'13px', fontWeight:'500', zIndex:'999', boxShadow:'0 4px 20px rgba(0,0,0,0.4)',
+    pointerEvents:'none', transition:'opacity 0.3s'
+  });
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+// ── Modal ──────────────────────────────────────────────
+function showPythonModal() {
+  document.getElementById('code-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('code-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('code-modal')) closeModal();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function switchTab(btn, tabId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['tab-full','tab-core','tab-setup'].forEach(id => {
+    document.getElementById(id).style.display = id === tabId ? 'block' : 'none';
+  });
+}
+
+function copyCode(id) {
+  const pre = document.getElementById(id);
+  navigator.clipboard.writeText(pre.innerText).then(() => showToast('Code copied!'));
+}
+</script>
+</body>
+</html>
