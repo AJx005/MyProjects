@@ -84,3 +84,6 @@ Open: [`RetailX_Customer_Segmentation.ipynb`](./RetailX_Customer_Segmentation.ip
 ---
 
 **Project context:** Big Data & Analytics coursework — University of Europe for Applied Sciences, Dubai.
+
+
+**Team project:** completed as part of a team of three.

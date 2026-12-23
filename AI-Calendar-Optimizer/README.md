@@ -75,3 +75,6 @@ No build step or package installation is required.
 ---
 
 **Project context:** Digital Business & Data Science portfolio project.
+
+
+**AI assistance:** the code was generated and refined with Claude in the Antigravity IDE.
